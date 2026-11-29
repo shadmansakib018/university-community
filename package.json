@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "db:push": "supabase db push --remote",
+    "db:import-universities": "node scripts/import-universities.ts",
     "db:types": "supabase gen types typescript --remote --schema public > src/types/database.types.ts",
     "preview": "vite preview"
   },
