@@ -8,7 +8,8 @@ import { StudentStatusField } from './StudentStatusField'
 
 type ProfileFormProps = {
   defaultValues: ProfileValues
-  onSubmit: (values: ProfileValues) => void
+  /** Resolve to keep the saved values; throw to leave the form dirty for another try. */
+  onSubmit: (values: ProfileValues) => Promise<void>
 }
 
 export function ProfileForm({ defaultValues, onSubmit }: ProfileFormProps) {
@@ -17,9 +18,13 @@ export function ProfileForm({ defaultValues, onSubmit }: ProfileFormProps) {
     defaultValues,
   })
 
-  const handleValid = (values: ProfileValues) => {
-    onSubmit(values)
-    form.reset(values)
+  const handleValid = async (values: ProfileValues) => {
+    try {
+      await onSubmit(values)
+      form.reset(values)
+    } catch {
+      // The parent shows the error; keep the edits so the user can retry.
+    }
   }
 
   return (
@@ -44,7 +49,7 @@ export function ProfileForm({ defaultValues, onSubmit }: ProfileFormProps) {
             Cancel
           </Button>
           <Button type="submit" size="lg" disabled={!form.formState.isDirty || form.formState.isSubmitting}>
-            Save changes
+            {form.formState.isSubmitting ? 'Saving…' : 'Save changes'}
           </Button>
         </div>
       </FieldGroup>

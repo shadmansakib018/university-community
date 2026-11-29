@@ -1,5 +1,4 @@
 import { LogOut } from 'lucide-react'
-import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { StudentStatusBadge } from '@/components/shared/StudentStatusBadge'
@@ -7,22 +6,35 @@ import { UserAvatar } from '@/components/shared/UserAvatar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { signOut } from '@/features/auth/api'
+import { useAuth, useCurrentUser } from '@/features/auth/useAuth'
+import { getErrorMessage } from '@/lib/errors'
 import { formatDate } from '@/lib/format'
-import { mockCurrentUser } from '@/mocks/data'
+import { updateProfile } from '../api'
 import { ProfileForm } from '../components/ProfileForm'
+import type { ProfileValues } from '../schemas'
 
 export function SettingsPage() {
-  const navigate = useNavigate()
-  // TODO(M2): read the profile from AuthProvider and save via Supabase.
-  const user = mockCurrentUser
+  const user = useCurrentUser()
+  const { setProfile } = useAuth()
 
-  const handleSave = () => {
-    toast.success('Profile updated', { description: 'Preview mode: changes aren’t saved yet.' })
+  const handleSave = async (values: ProfileValues) => {
+    try {
+      setProfile(await updateProfile(user.id, values))
+      toast.success('Profile updated')
+    } catch (error) {
+      toast.error('Couldn’t save your profile', { description: getErrorMessage(error) })
+      throw error
+    }
   }
 
-  const handleLogOut = () => {
-    toast.info('Preview mode: there is no real session to end yet.')
-    navigate('/')
+  // RequireAuth sends the user to the landing page once the session ends.
+  const handleLogOut = async () => {
+    try {
+      await signOut()
+    } catch (error) {
+      toast.error('Couldn’t log out', { description: getErrorMessage(error) })
+    }
   }
 
   return (

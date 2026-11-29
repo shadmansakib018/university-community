@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
+
+// Unit tests never talk to a real Supabase project. Tests that need an api call mock that api module.
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 afterEach(() => {
   cleanup()

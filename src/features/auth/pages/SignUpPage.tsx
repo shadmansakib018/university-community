@@ -2,10 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { MailCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 import { FormTextField } from '@/components/shared/FormTextField'
 import { Button } from '@/components/ui/button'
 import { FieldGroup } from '@/components/ui/field'
 import { StudentStatusField } from '@/features/profile/components/StudentStatusField'
+import { getErrorMessage } from '@/lib/errors'
+import { signUp } from '../api'
 import { AuthCard } from '../components/AuthCard'
 import { TextLink } from '../components/TextLink'
 import { signUpSchema, type SignUpValues } from '../schemas'
@@ -23,8 +26,15 @@ export function SignUpPage() {
     },
   })
 
-  // TODO(M2): call supabase.auth.signUp. M1 only validates the form.
-  const onSubmit = (values: SignUpValues) => setSubmittedEmail(values.email)
+  const onSubmit = async (values: SignUpValues) => {
+    try {
+      const isSignedIn = await signUp(values)
+      // If email confirmation is off, PublicOnlyRoute redirects to the dashboard.
+      if (!isSignedIn) setSubmittedEmail(values.email)
+    } catch (error) {
+      toast.error('Couldn’t create your account', { description: getErrorMessage(error) })
+    }
+  }
 
   if (submittedEmail) {
     return (
@@ -44,10 +54,7 @@ export function SignUpPage() {
       >
         <div className="flex items-start gap-3 rounded-lg bg-accent p-4 text-sm text-accent-foreground">
           <MailCheck className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-          <p>
-            Preview mode: no email was sent and no account was created. Real sign-up arrives in the
-            next milestone.
-          </p>
+          <p>Didn’t get it? Check your spam folder. The link opens this site and signs you in.</p>
         </div>
       </AuthCard>
     )
@@ -71,7 +78,7 @@ export function SignUpPage() {
           <FormTextField control={form.control} name="password" label="Password" type="password" autoComplete="new-password" description="At least 8 characters." />
           <FormTextField control={form.control} name="confirmPassword" label="Confirm password" type="password" autoComplete="new-password" />
           <Button type="submit" size="lg" className="h-10 w-full" disabled={form.formState.isSubmitting}>
-            Create account
+            {form.formState.isSubmitting ? 'Creating account…' : 'Create account'}
           </Button>
         </FieldGroup>
       </form>

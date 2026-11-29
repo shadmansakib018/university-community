@@ -7,8 +7,8 @@ export function PreviewBanner() {
       <p className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 text-xs sm:px-6 sm:text-sm">
         <FlaskConical className="size-4 shrink-0" aria-hidden="true" />
         <span>
-          <strong className="font-semibold">Preview mode:</strong> you’re seeing sample data. Changes
-          aren’t saved yet.
+          <strong className="font-semibold">Preview mode:</strong> communities, posts and comments are
+          sample data and aren’t saved yet.
         </span>
       </p>
     </div>

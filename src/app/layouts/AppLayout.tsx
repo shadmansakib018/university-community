@@ -22,8 +22,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet'
+import { signOut } from '@/features/auth/api'
+import { useCurrentUser } from '@/features/auth/useAuth'
+import { getErrorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
-import { mockCurrentUser } from '@/mocks/data'
 import { PreviewBanner } from './PreviewBanner'
 import { MAIN_CONTENT_ID } from './constants'
 import { SkipLink } from './SkipLink'
@@ -40,15 +42,18 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-accent text-accent-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
   )
 
-/** Shell for signed-in pages. M1: user data is mocked; M2 wires real auth. */
+/** Shell for signed-in pages. Rendered inside RequireAuth, so a user always exists. */
 export function AppLayout() {
   const navigate = useNavigate()
-  // TODO(M2): replace with the session user from AuthProvider.
-  const user = mockCurrentUser
+  const user = useCurrentUser()
 
-  const handleLogOut = () => {
-    toast.info('Preview mode: there is no real session to end yet.')
-    navigate('/')
+  // RequireAuth sends the user to the landing page once the session ends.
+  const handleLogOut = async () => {
+    try {
+      await signOut()
+    } catch (error) {
+      toast.error('Couldn’t log out', { description: getErrorMessage(error) })
+    }
   }
 
   return (

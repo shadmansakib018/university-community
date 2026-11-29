@@ -3,14 +3,14 @@ import { Link } from 'react-router'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { PageHeader } from '@/components/shared/PageHeader'
 import { Button } from '@/components/ui/button'
-import { mockCurrentUser } from '@/mocks/data'
+import { useCurrentUser } from '@/features/auth/useAuth'
 import { getJoinedGroups } from '@/mocks/queries'
 import { GroupCard } from '../components/GroupCard'
 
 export function DashboardPage() {
   // TODO(M3): replace mock lookups with useMyGroups() backed by Supabase.
   const groups = getJoinedGroups()
-  const firstName = mockCurrentUser.displayName.split(' ')[0]
+  const firstName = useCurrentUser().displayName.split(' ')[0]
 
   const discoverButton = (
     <Button asChild size="lg">

@@ -1,6 +1,9 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderRoute } from '@/test/render'
+
+// Sign-up "succeeds" and asks the user to confirm their email.
+vi.mock('../api', () => ({ signUp: vi.fn().mockResolvedValue(false) }))
 
 describe('SignUpPage', () => {
   it('shows field errors when submitted empty', async () => {

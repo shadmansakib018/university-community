@@ -1,14 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
-
-/** Opens the main navigation on mobile (sheet menu) or uses the desktop nav bar. */
-async function navigateTo(page: Page, linkName: string, isMobile: boolean) {
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Open menu' }).click()
-    await page.getByRole('dialog').getByRole('link', { name: linkName }).click()
-  } else {
-    await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: linkName }).click()
-  }
-}
+import { expect, test } from '@playwright/test'
 
 test('landing page links to sign-up and validates the form', async ({ page }) => {
   await page.goto('/')
@@ -22,21 +12,10 @@ test('landing page links to sign-up and validates the form', async ({ page }) =>
   await expect(page.getByText('Use at least 2 characters.')).toBeVisible()
 })
 
-test('signed-in shell navigates dashboard → discover → group → post', async ({ page, isMobile }) => {
+test('signed-out visitors are sent from a protected page to log in', async ({ page }) => {
   await page.goto('/dashboard')
-  await expect(page.getByRole('heading', { name: /welcome back/i })).toBeVisible()
-
-  await navigateTo(page, 'Discover', isMobile)
-  await expect(page).toHaveURL(/\/discover$/)
-  await page.getByRole('searchbox', { name: /search universities/i }).fill('georgia')
-  await expect(page.getByText('1 result for “georgia”')).toBeVisible()
-
-  await navigateTo(page, 'Dashboard', isMobile)
-  await page.getByRole('link', { name: 'University of Michigan-Ann Arbor' }).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'University of Michigan-Ann Arbor' })).toBeVisible()
-
-  await page.getByRole('link', { name: 'Ask me anything about North Campus housing' }).click()
-  await expect(page.getByRole('heading', { name: /comments \(3\)/i })).toBeVisible()
+  await expect(page).toHaveURL(/\/login\?redirectTo=%2Fdashboard$/)
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
 })
 
 test('unknown routes show the 404 page', async ({ page }) => {
