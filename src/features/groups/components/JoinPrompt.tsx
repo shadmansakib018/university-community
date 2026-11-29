@@ -5,19 +5,20 @@ import { Button } from '@/components/ui/button'
 type JoinPromptProps = {
   universityName: string
   onJoin: () => void
+  isPending?: boolean
 }
 
 /** Shown to non-members instead of the feed. */
-export function JoinPrompt({ universityName, onJoin }: JoinPromptProps) {
+export function JoinPrompt({ universityName, onJoin, isPending = false }: JoinPromptProps) {
   return (
     <EmptyState
       icon={Lock}
       title="Join to see the discussion"
       description={`Posts and comments in the ${universityName} community are visible to members only.`}
       action={
-        <Button size="lg" onClick={onJoin}>
+        <Button size="lg" onClick={onJoin} disabled={isPending}>
           <Plus aria-hidden="true" />
-          Join community
+          {isPending ? 'Joining…' : 'Join community'}
         </Button>
       }
     />

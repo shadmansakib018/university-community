@@ -1,63 +1,68 @@
 import { MessagesSquare } from 'lucide-react'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useParams } from 'react-router'
 import { toast } from 'sonner'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { ErrorState } from '@/components/shared/ErrorState'
+import { LoadingState } from '@/components/shared/LoadingState'
+import { useCurrentUser } from '@/features/auth/useAuth'
 import { CreatePostForm } from '@/features/posts/components/CreatePostForm'
 import { PostCard } from '@/features/posts/components/PostCard'
 import type { CreatePostValues } from '@/features/posts/schemas'
 import type { Post } from '@/features/posts/types'
-import { mockCurrentUser, mockJoinedGroupIds } from '@/mocks/data'
-import { getGroupById, getPostsForGroup } from '@/mocks/queries'
+import { useAsyncData } from '@/lib/useAsyncData'
+import { getPostsForGroup } from '@/mocks/queries'
+import { getGroup, isGroupMember } from '../api'
 import { GroupHeader } from '../components/GroupHeader'
 import { GroupNotFound } from '../components/GroupNotFound'
 import { JoinPrompt } from '../components/JoinPrompt'
 import { MembershipButton } from '../components/MembershipButton'
+import { useMembershipActions } from '../hooks'
 
 export function GroupPage() {
   const { groupId = '' } = useParams()
-  // The key resets local preview state when navigating between groups.
+  // The key resets local state when navigating between groups.
   return <GroupFeed key={groupId} groupId={groupId} />
 }
 
 function GroupFeed({ groupId }: { groupId: string }) {
-  // TODO(M3/M4): replace mock lookups and local state with Supabase-backed hooks.
-  const group = getGroupById(groupId)
-  const [isMember, setIsMember] = useState(() => mockJoinedGroupIds.includes(groupId))
+  const user = useCurrentUser()
+  const { data, error, isLoading, reload, setData } = useAsyncData(
+    useCallback(async () => {
+      const [group, isMember] = await Promise.all([getGroup(groupId), isGroupMember(groupId, user.id)])
+      return { group, isMember }
+    }, [groupId, user.id]),
+  )
+  const membership = useMembershipActions((_, isMember) => setData((current) => ({ ...current, isMember })))
+  // TODO(M4): replace the preview posts and mock feed with Supabase-backed posts.
   const [previewPosts, setPreviewPosts] = useState<Post[]>([])
 
+  if (error) return <ErrorState message={error} onRetry={reload} />
+  if (isLoading || !data) return <LoadingState label="Loading community…" />
+
+  const { group, isMember } = data
   if (!group) return <GroupNotFound />
 
   const universityName = group.university.name
+  const join = () => membership.join(group.id, universityName)
+  const leave = () => membership.leave(group.id, universityName)
+  const isPending = membership.isPending(group.id)
+
   const posts = [...previewPosts, ...getPostsForGroup(groupId)]
   const previewPostIds = new Set(previewPosts.map((post) => post.id))
-
-  const join = () => {
-    setIsMember(true)
-    toast.success(`Joined ${universityName}`, { description: 'Preview mode: membership isn’t saved yet.' })
-  }
-
-  const leave = () => {
-    setIsMember(false)
-    toast.success(`Left ${universityName}`)
-  }
 
   const createPost = (values: CreatePostValues) => {
     const post: Post = {
       id: `preview-${crypto.randomUUID()}`,
       groupId,
-      author: {
-        id: mockCurrentUser.id,
-        displayName: mockCurrentUser.displayName,
-        studentStatus: mockCurrentUser.studentStatus,
-      },
+      author: { id: user.id, displayName: user.displayName, studentStatus: user.studentStatus },
       title: values.title,
       body: values.body,
       createdAt: new Date().toISOString(),
       commentCount: 0,
     }
     setPreviewPosts((current) => [post, ...current])
-    toast.success('Post added to this preview', { description: 'It isn’t saved and will disappear on refresh.' })
+    toast.success('Post added to this preview', { description: 'Posts are saved starting in the next update.' })
   }
 
   return (
@@ -65,12 +70,18 @@ function GroupFeed({ groupId }: { groupId: string }) {
       <GroupHeader
         group={group}
         actions={
-          <MembershipButton isMember={isMember} universityName={universityName} onJoin={join} onLeave={leave} />
+          <MembershipButton
+            isMember={isMember}
+            universityName={universityName}
+            onJoin={join}
+            onLeave={leave}
+            isPending={isPending}
+          />
         }
       />
 
       {!isMember ? (
-        <JoinPrompt universityName={universityName} onJoin={join} />
+        <JoinPrompt universityName={universityName} onJoin={join} isPending={isPending} />
       ) : (
         <>
           <CreatePostForm onSubmit={createPost} />

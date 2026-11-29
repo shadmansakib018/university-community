@@ -1,7 +1,20 @@
 import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mockCurrentUser } from '@/mocks/data'
 import { renderRoute } from '@/test/render'
+
+// Serve groups and memberships from the sample data instead of Supabase.
+vi.mock('@/features/groups/api', async () => {
+  const { mockGroups, mockJoinedGroupIds } = await import('@/mocks/data')
+  return {
+    getGroup: async (groupId: string) => mockGroups.find((group) => group.id === groupId) ?? null,
+    getMyGroups: async () => mockGroups.filter((group) => mockJoinedGroupIds.includes(group.id)),
+    getMyGroupIds: async () => new Set(mockJoinedGroupIds),
+    isGroupMember: async (groupId: string) => mockJoinedGroupIds.includes(groupId),
+    joinGroup: async () => {},
+    leaveGroup: async () => {},
+  }
+})
 
 const signedIn = { user: mockCurrentUser }
 

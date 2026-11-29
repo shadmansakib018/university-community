@@ -7,15 +7,17 @@ type MembershipButtonProps = {
   universityName: string
   onJoin: () => void
   onLeave: () => void
+  /** True while a join or leave request is in flight. */
+  isPending?: boolean
 }
 
 /** Join button for non-members; "Leave" (with confirmation) for members. */
-export function MembershipButton({ isMember, universityName, onJoin, onLeave }: MembershipButtonProps) {
+export function MembershipButton({ isMember, universityName, onJoin, onLeave, isPending = false }: MembershipButtonProps) {
   if (!isMember) {
     return (
-      <Button size="lg" onClick={onJoin} aria-label={`Join ${universityName}`}>
+      <Button size="lg" onClick={onJoin} disabled={isPending} aria-label={`Join ${universityName}`}>
         <Plus aria-hidden="true" />
-        Join
+        {isPending ? 'Joining…' : 'Join'}
       </Button>
     )
   }
@@ -28,9 +30,9 @@ export function MembershipButton({ isMember, universityName, onJoin, onLeave }: 
       </span>
       <ConfirmDialog
         trigger={
-          <Button variant="outline" size="lg" aria-label={`Leave ${universityName}`}>
+          <Button variant="outline" size="lg" disabled={isPending} aria-label={`Leave ${universityName}`}>
             <LogOut aria-hidden="true" />
-            Leave
+            {isPending ? 'Leaving…' : 'Leave'}
           </Button>
         }
         title={`Leave ${universityName}?`}

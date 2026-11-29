@@ -7,7 +7,17 @@ export function SiteFooter() {
         <p>
           © {new Date().getFullYear()} {APP_NAME}. Built for students, by students.
         </p>
-        <p>A university software engineering project.</p>
+        <p>
+          University data:{' '}
+          <a
+            href="https://collegescorecard.ed.gov/data/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:text-foreground"
+          >
+            U.S. Department of Education College Scorecard
+          </a>
+        </p>
       </div>
     </footer>
   )

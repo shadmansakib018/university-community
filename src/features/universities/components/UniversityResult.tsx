@@ -12,9 +12,10 @@ type UniversityResultProps = {
   isMember: boolean
   onJoin: () => void
   onLeave: () => void
+  isPending?: boolean
 }
 
-export function UniversityResult({ university, groupId, isMember, onJoin, onLeave }: UniversityResultProps) {
+export function UniversityResult({ university, groupId, isMember, onJoin, onLeave, isPending }: UniversityResultProps) {
   return (
     <Card size="sm">
       <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -42,6 +43,7 @@ export function UniversityResult({ university, groupId, isMember, onJoin, onLeav
             universityName={university.name}
             onJoin={onJoin}
             onLeave={onLeave}
+            isPending={isPending}
           />
         </div>
       </CardContent>
