@@ -1,6 +1,6 @@
 # Implementation Plan — University Community
 
-Status: M1–M2 complete · M3–M5 not started · Last updated: 2026-11-09
+Status: M1–M3 complete · M4–M5 not started · Last updated: 2026-11-29
 Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [HANDOFF.md](HANDOFF.md) (current status and next steps)
 
 ## Progress
@@ -9,7 +9,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md]
 |---|---|
 | M1: Frontend foundation | ✅ Complete, approved and committed 2026-10-12 |
 | M2: Schema, RLS, auth | ✅ Complete; owner tested and approved 2026-11-29 |
-| M3: Discovery and membership | ⏸ Pending |
+| M3: Discovery and membership | ✅ Complete; seed applied, owner tested and approved 2026-11-29 |
 | M4: Feed, posts, comments | ⏸ Pending |
 | M5: Testing, polish, deploy | ⏸ Pending |
 
@@ -143,13 +143,16 @@ Done when: migrations are applied, sign-up → confirm email → login → logou
 **Goal**: real university data, search, join/leave, and the dashboard.
 
 Tasks
-- Download College Scorecard Most-Recent Institution data and confirm the filter columns against the data dictionary.
-- `scripts/import-universities.ts` generates `…_seed_universities.sql`. Review the row count and a sample before applying.
-- `features/universities`: `searchUniversities(term)` (escapes `%` / `_`, limit 25), a debounced search box, and a result list with membership state.
-- `features/groups`: `joinGroup`, `leaveGroup` (with confirmation), `getMyGroups`, Dashboard cards with an empty state, and a group header for `/groups/:groupId` with a non-member join prompt.
-- Show Scorecard attribution in the footer.
+- [x] Downloaded `Most-Recent-Cohorts-Institution_11022026.zip` (23 MB) from collegescorecard.ed.gov/data. Confirmed columns `UNITID`, `INSTNM`, `CITY`, `STABBR`, `PREDDEG`, `CURROPER`.
+- [x] `scripts/import-universities.ts` (`npm run db:import-universities -- <csv>`, no new deps) generated `20261129120000_seed_universities.sql`: **1,894 rows**, 50 states + DC, no territories. 20 well-known universities spot-checked (all present). Applied to the dev project 2026-11-29.
+- [x] `features/universities/api.ts`: `searchUniversities(term)` (escapes `%` / `_` / `\`, drops `*`, limit 25), 300 ms debounced search box, membership state per result.
+- [x] `features/groups/api.ts`: `getGroup`, `getMyGroups`, `getMyGroupIds`, `isGroupMember`, `joinGroup` (never sends `user_id`; duplicate join treated as success), `leaveGroup` (with confirmation). `features/groups/hooks.ts`: `useMembershipActions` (pending state + toasts).
+- [x] `lib/useAsyncData.ts`: small `useAsyncData` / `useDebouncedValue` hooks for loading / error / data state.
+- [x] Dashboard, Discover and the group page header/membership use real data, with loading, empty and error states. Posts on the group page are still preview-only (M4).
+- [x] Scorecard attribution in the footer.
+- Owner preference: no new automated tests. `routes.test.tsx` mocks `features/groups/api` with the sample data.
 
-Done when: search is fast on the full dataset, joining twice is impossible (UI and DB), leaving works, the dashboard reflects membership, and unit and component tests pass.
+Done when: search is fast on the full dataset, joining twice is impossible (UI and DB), leaving works, and the dashboard reflects membership.
 
 ## Milestone 4: Group feed, posts, comments
 
@@ -188,7 +191,7 @@ Done when: the deployed app passes a manual smoke test, and all automated checks
 | 6 | Deleting a post removes other users' comments on it | Accept (follows the rules); the confirm dialog says so |
 | 7 | No member counts on discovery cards (RLS hides other groups' memberships) | Omit in MVP. A SECURITY DEFINER count function can be added later if wanted. |
 | 8 | No edit, moderation or reporting, so abusive content is only removable by its author or the DB owner | Accept for course MVP; note as future work |
-| 9 | Scorecard filter (`PREDDEG = 3`) may exclude some large research universities coded differently | Verify well-known schools appear during M3 review; adjust the filter if needed |
+| 9 | Scorecard filter (`PREDDEG = 3`) may exclude some large research universities coded differently Resolved: 20 well-known universities checked, all present |
 | 10 | Territories (PR, GU, …) excluded by default | Confirm |
 | 11 | Account deletion not in UI; cascades are in place for when it's added | Accept |
 | 12 | ~~Empty `feature-check` skill~~ | Resolved: owner removed `.claude/` |

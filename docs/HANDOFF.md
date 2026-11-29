@@ -9,7 +9,8 @@ Last updated: 2026-11-09 · Written for whoever picks this up next (including a 
 | Planning docs (PRD, Architecture, Database, Plan) | ✅ Approved |
 | **M1: Frontend foundation, routing, styling, layout** | ✅ **Complete, approved and committed** (see §8). |
 | **M2: Database schema, RLS, authentication** | ✅ **Complete.** Migrations applied to the dev project 2026-11-09; owner tested every auth flow and approved; committed and pushed 2026-11-29. |
-| M3–M5 | ⏸ Not started |
+| **M3: University discovery and membership** | ✅ **Complete.** Seed applied to dev; owner tested and approved; committed and pushed 2026-11-29 (§10). |
+| M4–M5 | ⏸ Not started |
 
 **Owner decisions for M2:** no Docker or local Supabase stack (the hosted project in `.env.local` is the dev database), and no new automated tests. Keep things simple and fast.
 
@@ -139,7 +140,19 @@ Remaining steps:
 6. **Security review** of migrations and auth code against DATABASE.md §5, §6 and §8 (the anon probe passed; the signed-in scenarios are a manual checklist).
 7. ✅ Committed and pushed in four commits (chore CLI, feat migrations, feat auth, docs).
 
-**Next: Milestone 3** (university data, search, join/leave, dashboard). Needs owner approval to start.
+## 10. Milestone 3 status
+
+Built (details in [IMPLEMENTATION_PLAN.md › Milestone 3](IMPLEMENTATION_PLAN.md)):
+- 1,894 universities loaded from College Scorecard (`scripts/import-universities.ts` → `supabase/migrations/20261129120000_seed_universities.sql`); each has its group.
+- Discover searches the database (debounced, 25 results max); Join / Leave are real. Dashboard lists joined groups. Group pages load the real university and membership.
+- Posts and comments are still sample/preview data until M4. Old sample URLs like `/groups/group-1` now show "Community not found".
+- Footer credits College Scorecard.
+
+Verification (2026-11-29): lint ✅ · typecheck ✅ · `npm test` ✅ 68 · build ✅ · `test:e2e` ✅ 6.
+
+✅ Owner tested search → join → dashboard → group page → leave (2026-11-29). Committed and pushed.
+
+Next: M4 (feed, posts, comments), which needs the owner's approval to start.
 
 Notes:
 - Mock data in `src/mocks/` still drives groups, posts and comments. `GroupPage` / `PostPage` still use `mockCurrentUser` for author checks until M3/M4.

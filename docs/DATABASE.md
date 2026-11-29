@@ -188,12 +188,12 @@ Planned files in `supabase/migrations/` (timestamps assigned when created):
 | `…_create_discussions.sql` | `posts`, `comments`, indexes, grants, RLS | M2 |
 | `…_seed_universities.sql` | generated inserts (`on conflict (ipeds_unit_id) do nothing`) | M3 |
 
-**University data source**: U.S. Department of Education **College Scorecard** "Most Recent Institution-Level Data" (IPEDS-derived, public domain, attributed in the app footer and README). `scripts/import-universities.ts` reads the downloaded CSV, filters it, and writes the seed migration for review. Proposed filter, to be confirmed against the data dictionary in M3:
+**University data source**: U.S. Department of Education **College Scorecard** "Most Recent Institution-Level Data" (IPEDS-derived, public domain, attributed in the app footer and README). `scripts/import-universities.ts` reads the downloaded CSV, filters it, and writes the seed migration for review. Filter (columns confirmed in M3):
 - predominantly bachelor's-degree-granting (`PREDDEG = 3`)
-- currently operating
-- 50 states + DC
+- currently operating (`CURROPER = 1`)
+- 50 states + DC (`STABBR`)
 
-The result is expected to be roughly 2,000–2,300 rows. The seed is a **migration** rather than `seed.sql` because production needs the data too.
+The 2026-11-02 Scorecard release gives **1,894 rows** (`20261129120000_seed_universities.sql`). To refresh: download the new CSV, run `npm run db:import-universities -- <csv>`, rename the output to a new timestamp, and push; existing rows are skipped. The seed is a **migration** rather than `seed.sql` because production needs the data too.
 
 Generated TypeScript types: `npm run db:types` (runs `supabase gen types typescript --remote`), rerun after every schema migration.
 

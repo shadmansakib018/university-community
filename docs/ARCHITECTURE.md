@@ -41,7 +41,7 @@ university-community/
 ├── docs/                         # PRD, architecture, database, plan, handoff
 ├── e2e/                          # Playwright specs (smoke.spec.ts)
 ├── scripts/
-│   └── import-universities.ts    # (M3) Scorecard CSV → seed migration SQL
+│   └── import-universities.ts    # Scorecard CSV → seed migration SQL (npm run db:import-universities)
 ├── supabase/                     # config.toml, migrations/
 ├── components.json               # shadcn/ui config
 ├── playwright.config.ts          # desktop + mobile Chromium, starts the dev server on :4173
