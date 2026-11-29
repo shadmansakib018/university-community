@@ -1,7 +1,7 @@
 # Database Design — University Community
 
-Status: Design approved · Not yet implemented (M2) · Last updated: 2026-10-12
-Nothing here has been applied. Each migration is explained before it's created (M2/M3), and production changes need explicit approval.
+Status: Design approved · M2 migrations written in `supabase/migrations/` · Last updated: 2026-11-09
+Migrations are applied to the hosted **dev** project with `npm run db:push`. Production changes need explicit approval.
 
 ## 1. Entity-relationship overview
 
@@ -195,11 +195,11 @@ Planned files in `supabase/migrations/` (timestamps assigned when created):
 
 The result is expected to be roughly 2,000–2,300 rows. The seed is a **migration** rather than `seed.sql` because production needs the data too.
 
-Generated TypeScript types: `supabase gen types typescript --local > src/types/database.types.ts`, rerun after every schema migration.
+Generated TypeScript types: `npm run db:types` (runs `supabase gen types typescript --remote`), rerun after every schema migration.
 
-## 8. RLS test plan (pgTAP, `supabase/tests/`)
+## 8. RLS scenarios (manual checklist)
 
-Tests create users A and B and impersonate them with `set local role authenticated` plus `set local request.jwt.claims`. Every case checks both the allowed and the forbidden path.
+The owner opted out of an automated pgTAP suite (no Docker, 2026-11-09). These are the scenarios to check by hand against the dev project when reviewing security. Each one has an allowed and a forbidden path.
 
 | # | Scenario | Expected |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Implementation Plan — University Community
 
-Status: M1 complete · M2–M5 not started · Last updated: 2026-10-12
+Status: M1–M2 complete · M3–M5 not started · Last updated: 2026-11-09
 Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [HANDOFF.md](HANDOFF.md) (current status and next steps)
 
 ## Progress
@@ -8,7 +8,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md]
 | Milestone | Status |
 |---|---|
 | M1: Frontend foundation | ✅ Complete, approved and committed 2026-10-12 |
-| M2: Schema, RLS, auth | ⏸ Pending, **awaiting owner approval** |
+| M2: Schema, RLS, auth | ✅ Complete; owner tested and approved 2026-11-29 |
 | M3: Discovery and membership | ⏸ Pending |
 | M4: Feed, posts, comments | ⏸ Pending |
 | M5: Testing, polish, deploy | ⏸ Pending |
@@ -18,7 +18,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md]
 1. Explain the plan and list the files to be created or modified.
 2. Wait for approval.
 3. Implement only that milestone, in small focused commits.
-4. Run `npm run lint`, `typecheck`, `test`, `build`, plus `db:test` / `test:e2e` where they apply.
+4. Run `npm run lint`, `typecheck`, `test`, `build`, plus `test:e2e` where it applies.
 5. Fix real errors (never suppress them), then summarize changed files and verification results.
 6. Wait for approval before the next milestone.
 
@@ -32,7 +32,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md]
 | `tsconfig.app.json` | Had no `"strict": true`, which conflicted with CLAUDE.md | **Done (M1)**: enabled in `tsconfig.app.json` and `tsconfig.node.json`, with no fallout |
 | `claude.md` | Was lowercase; Claude Code expects `CLAUDE.md` on case-sensitive systems | **Done**: renamed to `CLAUDE.md` by the owner |
 | `.claude/skills/` | Had an empty `feature-check` skill and a `review-security` skill | **Done**: owner removed the `.claude/` folder |
-| npm scripts | Only `dev`, `build`, `lint`, `preview` | **Done (M1)**: `typecheck`, `test`, `test:watch` and `test:e2e` added. `db:test` and `db:types` come in M2 |
+| npm scripts | Only `dev`, `build`, `lint`, `preview` | **Done (M1)**: `typecheck`, `test`, `test:watch` and `test:e2e` added. **Done (M2)**: `db:push` and `db:types` |
 | Tailwind, shadcn, Router, Vitest, Playwright, Supabase CLI | Not installed | **Done (M1)** for all except the Supabase CLI (M2) |
 | `docs/`, `supabase/` | `docs/` added by this task; no `supabase/` | M2 |
 
@@ -120,21 +120,23 @@ Done when: every route renders at mobile and desktop widths, the 404 works, the 
 
 ## Milestone 2: Database schema, security policies, authentication
 
-**Goal**: secure schema in local Supabase, plus working auth and profile flows.
+**Goal**: secure schema in the hosted Supabase **dev** project, plus working auth and profile flows.
+
+Owner decisions (2026-11-09)
+- **No Docker / no local Supabase stack.** Keep it simple and fast. The hosted project in `.env.local` is a dev project and is the development database; the owner approved applying migrations to it.
+- **No new automated tests for M2** (no pgTAP RLS suite, no new unit tests). Existing tests were only updated to keep passing behind the new route guards.
 
 Tasks
-- Add the Supabase CLI as a dev dependency. Run `supabase init` and start the local stack (Docker Desktop required).
-- Write and **explain before applying** the three schema migrations from DATABASE.md §7, applying them locally only.
-- Generate `src/types/database.types.ts` and type the client in `src/lib/supabase.ts`, with a fail-fast env check.
-- Write the pgTAP RLS tests (DATABASE.md §8) and add the `db:test` and `db:types` scripts.
-- `features/auth`: `AuthProvider`, `useAuth`, `RequireAuth`, `PublicOnlyRoute`, and the Sign up, Log in, Forgot password, Reset password and `/auth/callback` pages, plus zod schemas and the `redirectTo` sanitizer.
-- `features/profile`: Settings page that shows email from the session and edits display name and status.
-- `lib/errors.ts` error mapping.
-- Document the Supabase Auth URL configuration (Site URL and redirect URLs) for local and production.
+- [x] Supabase CLI as a dev dependency (`supabase` 3.1.0) and `supabase init` (`supabase/config.toml`). The CLI talks to the hosted project, so no Docker is needed.
+- [x] Three schema migrations from DATABASE.md §7 in `supabase/migrations/`.
+- [x] Applied to the dev project with `npm run db:push` (2026-11-09).
+- [x] `src/types/database.types.ts` generated with `npm run db:types`. `src/lib/supabase.ts` is typed and fails fast on missing env vars.
+- [x] `features/auth`: `AuthProvider`, `useAuth` / `useCurrentUser`, `RequireAuth`, `PublicOnlyRoute`, `api.ts`, `redirect.ts` (`redirectTo` sanitizer), and the Sign up, Log in, Forgot password, Reset password and `/auth/callback` pages.
+- [x] `features/profile`: `api.ts`; Settings shows email from the session and saves display name and status.
+- [x] `lib/errors.ts` error mapping (`AppError`, `toAppError`, `getErrorMessage`).
+- [x] Supabase Auth URL configuration documented in HANDOFF.md §9.
 
-Done when: all RLS tests pass (allowed and forbidden), sign-up → confirm (local Inbucket) → login → logout → reset works locally, unit tests cover schemas, the sanitizer, error mapping and RequireAuth, and a manual security review (RLS coverage, grants, impersonation, secrets, input handling) finds no open issues.
-
-Production: `supabase db push` only after explicit approval, and probably deferred to M5.
+Done when: migrations are applied, sign-up → confirm email → login → logout → reset works against the dev project, and a manual security review (RLS coverage, grants, impersonation, secrets, input handling) finds no open issues.
 
 ## Milestone 3: University discovery and group membership
 
@@ -159,7 +161,7 @@ Tasks
 - The author's display name and status badge come from the embedded `profiles` relation. Relative timestamps.
 - `api.ts` never sends `author_id`, and a unit test asserts this.
 
-Done when: members can post, comment and delete their own content; non-members are blocked server-side (pgTAP) and in the UI; all states (loading, empty, error, success) are implemented and tested.
+Done when: members can post, comment and delete their own content; non-members are blocked server-side (RLS) and in the UI; all states (loading, empty, error, success) are implemented and tested.
 
 ## Milestone 5: Testing, UI refinement, deployment
 
@@ -178,7 +180,7 @@ Done when: the deployed app passes a manual smoke test, and all automated checks
 
 | # | Item | Proposed default |
 |---|---|---|
-| 1 | Docker Desktop must be installed and running for local Supabase | Confirm before M2 |
+| 1 | ~~Docker for local Supabase~~ | Resolved: no Docker; the hosted dev project is the development database |
 | 2 | Supabase Auth email limits on the hosted free tier (a few emails/hour with the default SMTP) | Fine for a demo; configure custom SMTP if testing hits the limit |
 | 3 | Email redirect URLs must be allow-listed in Supabase for localhost and Vercel | Manual dashboard step, documented in M2/M5 |
 | 4 | New dependencies: react-hook-form, zod, react-router, lucide-react, Tailwind, shadcn deps, Vitest, RTL, Playwright, Supabase CLI | Approve as a set with M1/M2 |

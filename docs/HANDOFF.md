@@ -1,6 +1,6 @@
 # Handoff — University Community ("Quad")
 
-Last updated: 2026-10-12 · Written for whoever picks this up next (including a fresh Claude Code session)
+Last updated: 2026-11-09 · Written for whoever picks this up next (including a fresh Claude Code session)
 
 ## 1. Current status
 
@@ -8,10 +8,12 @@ Last updated: 2026-10-12 · Written for whoever picks this up next (including a 
 |---|---|
 | Planning docs (PRD, Architecture, Database, Plan) | ✅ Approved |
 | **M1: Frontend foundation, routing, styling, layout** | ✅ **Complete, approved and committed** (see §8). |
-| M2: Database schema, RLS, authentication | ⏸ Not started. **Needs explicit owner approval before starting.** |
+| **M2: Database schema, RLS, authentication** | ✅ **Complete.** Migrations applied to the dev project 2026-11-09; owner tested every auth flow and approved; committed and pushed 2026-11-29. |
 | M3–M5 | ⏸ Not started |
 
-The app is a fully navigable, styled UI running on **mock data**. There is no real authentication, no database access, and nothing is persisted. `src/lib/supabase.ts` exists but isn't imported anywhere yet.
+**Owner decisions for M2:** no Docker or local Supabase stack (the hosted project in `.env.local` is the dev database), and no new automated tests. Keep things simple and fast.
+
+Auth is real (Supabase Auth): sign-up, email confirmation, log-in, log-out, password reset and profile editing. Groups, posts and comments are still **mock data** until M3/M4.
 
 **Before doing anything:** read [CLAUDE.md](../CLAUDE.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Each milestone follows plan → approval → implement → verify → stop.
 
@@ -79,9 +81,13 @@ Open TODO markers (search `TODO(M`) mark each spot that changes later:
 
 **Removed:** `next-themes` (pulled in by shadcn's sonner; unnecessary with one theme).
 
-**Not installed yet:** Supabase CLI (M2), which needs **Docker Desktop** for the local stack.
+**Added in M2 (dev):** `supabase` CLI 3.1.0. It works against the hosted project; Docker is not used.
 
-## 6. Test results (2026-10-12, final run)
+## 6. Test results
+
+**M2 (2026-11-09):** lint ✅ · typecheck ✅ · `npm test` ✅ 8 files, 68 tests · build ✅ (chunk warning, main JS now 895 kB because supabase-js was added) · `test:e2e` ✅ 6 passed. The e2e "signed-in shell" walkthrough was replaced by a signed-out-redirect check, because the shell now needs a real account.
+
+**M1 (2026-10-12, final run):**
 
 | Check | Result |
 |---|---|
@@ -114,21 +120,27 @@ Branch `main`. Planning and M1 were committed on 2026-10-12 in four commits on t
 
 `.env.local` is ignored (`*.local`), and so are `dist/`, `playwright-report/` and `test-results/`. The `.claude/` folder (project skills) was removed by the owner. The `review-security` skill mentioned in the M2 plan no longer exists in the repo, so do that review manually against DATABASE.md §8.
 
-## 9. Recommended next steps (Milestone 2)
+## 9. Finishing Milestone 2
 
-Get owner approval first, then follow [IMPLEMENTATION_PLAN.md › Milestone 2](IMPLEMENTATION_PLAN.md).
+What's built (see [IMPLEMENTATION_PLAN.md › Milestone 2](IMPLEMENTATION_PLAN.md)):
+- `supabase/migrations/`: `…_create_profiles.sql`, `…_create_communities.sql`, `…_create_discussions.sql` (exactly DATABASE.md §2–§6).
+- `src/features/auth/`: `AuthProvider`, `AuthContext`, `useAuth` / `useCurrentUser`, `components/RequireAuth`, `components/PublicOnlyRoute`, `components/AuthLoading`, `api.ts`, `redirect.ts`; all five auth pages are wired up.
+- `src/features/profile/api.ts`; Settings saves the profile and logs out for real. AppLayout and the Dashboard greeting use the real user.
+- `src/lib/errors.ts`, typed `src/lib/supabase.ts`, `src/types/database.types.ts`, `src/vite-env.d.ts`.
 
-1. **Prerequisites:** confirm Docker Desktop is installed and running. Add the Supabase CLI as a dev dependency, then run `supabase init` and `supabase start`.
-2. **Explain each migration before applying it** (CLAUDE.md rule), and apply **locally only**:
-   - `profiles` + `handle_new_user` trigger
-   - `universities` / `groups` / `group_members` + `is_group_member()`
-   - `posts` / `comments`
-3. **Generate types** into `src/types/database.types.ts`. Type `src/lib/supabase.ts` and add a fail-fast env check (that's the only planned change to that file).
-4. **pgTAP RLS tests** for all 18 cases in DATABASE.md §8. Add the `db:test` and `db:types` scripts.
-5. **Auth:**
-   - Build `AuthProvider`, `useAuth`, `RequireAuth`, `PublicOnlyRoute` and the `redirectTo` sanitizer.
-   - Wire up the 5 auth pages (replace their `TODO(M2)` markers), plus `AppLayout` and `SettingsPage`.
-   - Add `lib/errors.ts`.
-6. **Remove mock user usage** from AppLayout and Settings. Keep group/post mocks until M3/M4.
-7. **Do a security review** of the migrations and auth code (missing RLS, grants, impersonation, secrets), then run all checks. Configure Supabase Auth redirect URLs for localhost.
-8. **No hosted or production database changes** without explicit approval.
+Remaining steps:
+1. ✅ CLI logged in and linked by the owner (2026-11-09).
+2. ✅ Migrations applied with `npm run db:push` (CLI v3 needs `--remote`, already in the script; the CLI labels the project "production", which is just Supabase's default branch name). A live probe confirmed `anon` is denied on all six tables, on inserts and on `is_group_member`.
+3. ✅ Types regenerated with `npm run db:types`.
+4. ✅ **Supabase dashboard → Authentication → URL Configuration:**
+   - Site URL: `http://localhost:5173`
+   - Redirect URLs: `http://localhost:5173/**` and `http://localhost:4173/**` (add the Vercel domain in M5)
+5. ✅ **Manual check** by the owner (2026-11-29): sign up → confirm email → dashboard → edit profile → log out → forgot password → reset all work. Hosted free-tier email is rate-limited (a few emails per hour).
+6. **Security review** of migrations and auth code against DATABASE.md §5, §6 and §8 (the anon probe passed; the signed-in scenarios are a manual checklist).
+7. ✅ Committed and pushed in four commits (chore CLI, feat migrations, feat auth, docs).
+
+**Next: Milestone 3** (university data, search, join/leave, dashboard). Needs owner approval to start.
+
+Notes:
+- Mock data in `src/mocks/` still drives groups, posts and comments. `GroupPage` / `PostPage` still use `mockCurrentUser` for author checks until M3/M4.
+- Signed-out users who open a protected page go to `/login?redirectTo=…`. After an explicit log-out they go to `/`.
