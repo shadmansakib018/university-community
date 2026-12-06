@@ -1,6 +1,6 @@
 # Implementation Plan — University Community
 
-Status: M1–M3 complete · M4–M5 not started · Last updated: 2026-11-29
+Status: M1–M4 complete · M5 not started · Last updated: 2026-12-06
 Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [HANDOFF.md](HANDOFF.md) (current status and next steps)
 
 ## Progress
@@ -10,7 +10,7 @@ Related: [PRD.md](PRD.md) · [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md]
 | M1: Frontend foundation | ✅ Complete, approved and committed 2026-10-12 |
 | M2: Schema, RLS, auth | ✅ Complete; owner tested and approved 2026-11-29 |
 | M3: Discovery and membership | ✅ Complete; seed applied, owner tested and approved 2026-11-29 |
-| M4: Feed, posts, comments | ⏸ Pending |
+| M4: Feed, posts, comments | ✅ Complete; owner tested and approved 2026-12-06 |
 | M5: Testing, polish, deploy | ⏸ Pending |
 
 ## Workflow per milestone
@@ -159,10 +159,14 @@ Done when: search is fast on the full dataset, joining twice is impossible (UI a
 **Goal**: full discussion flow.
 
 Tasks
-- `features/posts`: paginated feed (20 per page, newest first, "Load more"), `CreatePostForm`, `PostCard`, `PostPage`, and delete with confirmation.
-- `features/comments`: `CommentList` (oldest first), `CommentForm`, and delete with confirmation.
-- The author's display name and status badge come from the embedded `profiles` relation. Relative timestamps.
-- `api.ts` never sends `author_id`, and a unit test asserts this.
+- [x] `features/posts/api.ts`: `getGroupPosts` (20 per page, newest first; keyset paging on `(created_at, id)` so new posts never shift or duplicate a page), `getPost`, `createPost`, `deletePost`. `features/posts/hooks.ts`: `useGroupFeed` ("Load more" appends).
+- [x] `features/comments/api.ts`: `getComments` (oldest first), `createComment`, `deleteComment`.
+- [x] Group page feed and post page use real data: create post, open post, comment, delete own post/comment (with confirmation and pending states). Comment counts come from `comments(count)`.
+- [x] Author name and status badge come from the embedded `profiles` relation. Relative timestamps.
+- [x] `createPost` / `createComment` send only `group_id, title, body` / `post_id, body`; `author_id` comes from the database default. (Owner preference: no new unit test for this.)
+- [x] Bug fix: malformed group or post ids in the URL now show "not found" instead of an error (`lib/ids.ts` `isUuid` guard).
+- [x] `src/mocks/` and the "Preview mode" banner removed. Sample data moved to `src/test/fixtures.ts` for unit tests only.
+- [x] Live check (2026-12-05): the new feed, paging and comment queries are accepted by the dev database's API; signed-out requests are denied.
 
 Done when: members can post, comment and delete their own content; non-members are blocked server-side (RLS) and in the UI; all states (loading, empty, error, success) are implemented and tested.
 

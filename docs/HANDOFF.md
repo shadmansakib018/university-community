@@ -10,11 +10,12 @@ Last updated: 2026-11-09 · Written for whoever picks this up next (including a 
 | **M1: Frontend foundation, routing, styling, layout** | ✅ **Complete, approved and committed** (see §8). |
 | **M2: Database schema, RLS, authentication** | ✅ **Complete.** Migrations applied to the dev project 2026-11-09; owner tested every auth flow and approved; committed and pushed 2026-11-29. |
 | **M3: University discovery and membership** | ✅ **Complete.** Seed applied to dev; owner tested and approved; committed and pushed 2026-11-29 (§10). |
-| M4–M5 | ⏸ Not started |
+| **M4: Group feed, posts, comments** | ✅ **Complete.** Owner tested and approved; committed and pushed 2026-12-06 (§11). |
+| M5 | ⏸ Not started |
 
 **Owner decisions for M2:** no Docker or local Supabase stack (the hosted project in `.env.local` is the dev database), and no new automated tests. Keep things simple and fast.
 
-Auth is real (Supabase Auth): sign-up, email confirmation, log-in, log-out, password reset and profile editing. Groups, posts and comments are still **mock data** until M3/M4.
+Everything is real data as of M4: auth, profiles, universities, groups, membership, posts and comments. There is no sample data left in the app; `src/test/fixtures.ts` is used only by unit tests.
 
 **Before doing anything:** read [CLAUDE.md](../CLAUDE.md) and [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Each milestone follows plan → approval → implement → verify → stop.
 
@@ -145,15 +146,27 @@ Remaining steps:
 Built (details in [IMPLEMENTATION_PLAN.md › Milestone 3](IMPLEMENTATION_PLAN.md)):
 - 1,894 universities loaded from College Scorecard (`scripts/import-universities.ts` → `supabase/migrations/20261129120000_seed_universities.sql`); each has its group.
 - Discover searches the database (debounced, 25 results max); Join / Leave are real. Dashboard lists joined groups. Group pages load the real university and membership.
-- Posts and comments are still sample/preview data until M4. Old sample URLs like `/groups/group-1` now show "Community not found".
+- Posts and comments were still preview data until M4.
 - Footer credits College Scorecard.
 
 Verification (2026-11-29): lint ✅ · typecheck ✅ · `npm test` ✅ 68 · build ✅ · `test:e2e` ✅ 6.
 
 ✅ Owner tested search → join → dashboard → group page → leave (2026-11-29). Committed and pushed.
 
-Next: M4 (feed, posts, comments), which needs the owner's approval to start.
-
 Notes:
-- Mock data in `src/mocks/` still drives groups, posts and comments. `GroupPage` / `PostPage` still use `mockCurrentUser` for author checks until M3/M4.
 - Signed-out users who open a protected page go to `/login?redirectTo=…`. After an explicit log-out they go to `/`.
+- Known bug found after commit (fixed in M4): a malformed group id such as `/groups/group-1` showed a generic error instead of "Community not found", because `isGroupMember` sent it to Postgres.
+
+## 11. Milestone 4 status
+
+Built (details in [IMPLEMENTATION_PLAN.md › Milestone 4](IMPLEMENTATION_PLAN.md)):
+- Group feed: real posts, newest first, 20 per page with "Load more". Members create posts from the form above the feed.
+- Post page: full post, comments oldest first, add comment, delete own post (its comments cascade) or own comment, each with confirmation and a pending label.
+- Non-members see the join prompt on both the group page and a post link; joining loads the feed or thread without a reload.
+- Malformed group or post ids show "not found". `src/mocks/` and the "Preview mode" banner are gone.
+
+Verification (2026-12-05): lint ✅ · typecheck ✅ · `npm test` ✅ 68 · build ✅ (chunk warning, M5) · `test:e2e` ✅ 6 · live API check of the new queries ✅ (accepted; signed-out denied). Signed-in flows were not exercised by an automated check; they need the owner's manual test.
+
+✅ Owner tested post → open → comment → delete comment → delete post, "Load more", and the non-member / second-account checks (2026-12-06). Committed and pushed.
+
+Next: M5 (testing, polish, deployment), which needs the owner's approval to start.
