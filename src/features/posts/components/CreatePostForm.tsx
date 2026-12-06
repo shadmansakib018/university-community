@@ -9,7 +9,8 @@ import { LIMITS } from '@/lib/validation'
 import { createPostSchema, type CreatePostValues } from '../schemas'
 
 type CreatePostFormProps = {
-  onSubmit: (values: CreatePostValues) => void
+  /** Resolve to clear the form; throw to keep the draft for another try. */
+  onSubmit: (values: CreatePostValues) => Promise<void>
 }
 
 export function CreatePostForm({ onSubmit }: CreatePostFormProps) {
@@ -18,9 +19,13 @@ export function CreatePostForm({ onSubmit }: CreatePostFormProps) {
     defaultValues: { title: '', body: '' },
   })
 
-  const handleValid = (values: CreatePostValues) => {
-    onSubmit(values)
-    form.reset()
+  const handleValid = async (values: CreatePostValues) => {
+    try {
+      await onSubmit(values)
+      form.reset()
+    } catch {
+      // The parent shows the error; keep the draft.
+    }
   }
 
   return (
@@ -48,7 +53,7 @@ export function CreatePostForm({ onSubmit }: CreatePostFormProps) {
             />
             <div className="flex justify-end">
               <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-                Post
+                {form.formState.isSubmitting ? 'Posting…' : 'Post'}
               </Button>
             </div>
           </FieldGroup>

@@ -1,13 +1,13 @@
 import { AppError, toAppError } from '@/lib/errors'
+import { isUuid } from '@/lib/ids'
 import { supabase } from '@/lib/supabase'
 import type { Group } from './types'
 
 const GROUP_COLUMNS = 'id, university:universities!inner(id, name, city, state)'
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** The group with this id, or null if it doesn't exist. */
 export async function getGroup(groupId: string): Promise<Group | null> {
-  if (!UUID_PATTERN.test(groupId)) return null
+  if (!isUuid(groupId)) return null
   const { data, error } = await supabase.from('groups').select(GROUP_COLUMNS).eq('id', groupId).maybeSingle()
   if (error) throw toAppError(error)
   return data
@@ -32,6 +32,7 @@ export async function getMyGroupIds(userId: string): Promise<Set<string>> {
 }
 
 export async function isGroupMember(groupId: string, userId: string): Promise<boolean> {
+  if (!isUuid(groupId)) return false
   const { data, error } = await supabase
     .from('group_members')
     .select('group_id')

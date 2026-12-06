@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { createCommentSchema, type CreateCommentValues } from '../schemas'
 
 type CommentFormProps = {
-  onSubmit: (values: CreateCommentValues) => void
+  /** Resolve to clear the form; throw to keep the draft for another try. */
+  onSubmit: (values: CreateCommentValues) => Promise<void>
 }
 
 export function CommentForm({ onSubmit }: CommentFormProps) {
@@ -14,9 +15,13 @@ export function CommentForm({ onSubmit }: CommentFormProps) {
     defaultValues: { body: '' },
   })
 
-  const handleValid = (values: CreateCommentValues) => {
-    onSubmit(values)
-    form.reset()
+  const handleValid = async (values: CreateCommentValues) => {
+    try {
+      await onSubmit(values)
+      form.reset()
+    } catch {
+      // The parent shows the error; keep the draft.
+    }
   }
 
   return (
@@ -32,7 +37,7 @@ export function CommentForm({ onSubmit }: CommentFormProps) {
       />
       <div className="flex justify-end">
         <Button type="submit" size="lg" disabled={form.formState.isSubmitting}>
-          Comment
+          {form.formState.isSubmitting ? 'Posting…' : 'Comment'}
         </Button>
       </div>
     </form>

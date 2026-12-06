@@ -1,11 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { mockCurrentUser } from '@/mocks/data'
+import { mockCurrentUser } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 
-// Serve groups and memberships from the sample data instead of Supabase.
+// Serve groups, posts and comments from the fixtures instead of Supabase.
 vi.mock('@/features/groups/api', async () => {
-  const { mockGroups, mockJoinedGroupIds } = await import('@/mocks/data')
+  const { mockGroups, mockJoinedGroupIds } = await import('@/test/fixtures')
   return {
     getGroup: async (groupId: string) => mockGroups.find((group) => group.id === groupId) ?? null,
     getMyGroups: async () => mockGroups.filter((group) => mockJoinedGroupIds.includes(group.id)),
@@ -13,6 +13,32 @@ vi.mock('@/features/groups/api', async () => {
     isGroupMember: async (groupId: string) => mockJoinedGroupIds.includes(groupId),
     joinGroup: async () => {},
     leaveGroup: async () => {},
+  }
+})
+
+vi.mock('@/features/posts/api', async () => {
+  const { mockPosts } = await import('@/test/fixtures')
+  return {
+    getGroupPosts: async (groupId: string) => ({
+      posts: mockPosts.filter((post) => post.groupId === groupId),
+      hasMore: false,
+    }),
+    getPost: async (postId: string) => mockPosts.find((post) => post.id === postId) ?? null,
+    createPost: async () => {
+      throw new Error('not used')
+    },
+    deletePost: async () => {},
+  }
+})
+
+vi.mock('@/features/comments/api', async () => {
+  const { mockComments } = await import('@/test/fixtures')
+  return {
+    getComments: async (postId: string) => mockComments.filter((comment) => comment.postId === postId),
+    createComment: async () => {
+      throw new Error('not used')
+    },
+    deleteComment: async () => {},
   }
 })
 

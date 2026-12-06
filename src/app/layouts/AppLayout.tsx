@@ -26,7 +26,6 @@ import { signOut } from '@/features/auth/api'
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { getErrorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
-import { PreviewBanner } from './PreviewBanner'
 import { MAIN_CONTENT_ID } from './constants'
 import { SkipLink } from './SkipLink'
 import { SiteFooter } from './SiteFooter'
@@ -59,7 +58,6 @@ export function AppLayout() {
   return (
     <div className="flex min-h-svh flex-col">
       <SkipLink />
-      <PreviewBanner />
       <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-backdrop-filter:bg-card/80">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
           <AppLogo to="/dashboard" />

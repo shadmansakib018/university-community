@@ -4,11 +4,12 @@ import type { Tables } from '@/types/database.types'
 import type { ProfileValues } from './schemas'
 import type { PublicProfile } from './types'
 
-const PROFILE_COLUMNS = 'id, display_name, student_status'
+/** Public profile columns; also used to embed post and comment authors. */
+export const PROFILE_COLUMNS = 'id, display_name, student_status'
 
 type ProfileRow = Pick<Tables<'profiles'>, 'id' | 'display_name' | 'student_status'>
 
-function toPublicProfile(row: ProfileRow): PublicProfile {
+export function toPublicProfile(row: ProfileRow): PublicProfile {
   return { id: row.id, displayName: row.display_name, studentStatus: row.student_status }
 }
 

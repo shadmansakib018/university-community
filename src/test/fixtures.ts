@@ -1,9 +1,6 @@
 /**
- * ⚠️ MOCK DATA — Milestone 1 only.
- *
- * Sample universities, groups, posts and comments that let every page render
- * before the database exists. Nothing here is persisted. This module is
- * replaced by real Supabase queries in Milestones 2–4 and then deleted.
+ * Test fixtures: sample users, universities, groups, posts and comments.
+ * Used only by unit tests, which mock the api modules to serve this data.
  */
 import type { Comment } from '@/features/comments/types'
 import type { Group } from '@/features/groups/types'

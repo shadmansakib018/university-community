@@ -8,10 +8,12 @@ type CommentListProps = {
   comments: Comment[]
   currentUserId: string
   onDelete: (commentId: string) => void
+  /** Comments whose delete request is in flight. */
+  deletingIds?: ReadonlySet<string>
 }
 
 /** Flat comment thread, oldest first. */
-export function CommentList({ comments, currentUserId, onDelete }: CommentListProps) {
+export function CommentList({ comments, currentUserId, onDelete, deletingIds }: CommentListProps) {
   if (comments.length === 0) {
     return (
       <EmptyState
@@ -33,6 +35,7 @@ export function CommentList({ comments, currentUserId, onDelete }: CommentListPr
                 itemLabel="comment"
                 description="This comment will be permanently removed."
                 onConfirm={() => onDelete(comment.id)}
+                isPending={deletingIds?.has(comment.id)}
               />
             )}
           </div>

@@ -7,10 +7,12 @@ type DeleteButtonProps = {
   itemLabel: string
   description: string
   onConfirm: () => void
+  /** True while the delete request is in flight. */
+  isPending?: boolean
 }
 
 /** Author-only delete action with a confirmation step. */
-export function DeleteButton({ itemLabel, description, onConfirm }: DeleteButtonProps) {
+export function DeleteButton({ itemLabel, description, onConfirm, isPending = false }: DeleteButtonProps) {
   return (
     <ConfirmDialog
       trigger={
@@ -19,9 +21,10 @@ export function DeleteButton({ itemLabel, description, onConfirm }: DeleteButton
           size="sm"
           className="text-muted-foreground hover:text-destructive"
           aria-label={`Delete ${itemLabel}`}
+          disabled={isPending}
         >
           <Trash2 aria-hidden="true" />
-          Delete
+          {isPending ? 'Deleting…' : 'Delete'}
         </Button>
       }
       title={`Delete this ${itemLabel}?`}

@@ -1,8 +1,23 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { toast } from 'sonner'
 import { useCurrentUser } from '@/features/auth/useAuth'
 import { getErrorMessage } from '@/lib/errors'
-import { joinGroup, leaveGroup } from './api'
+import { useAsyncData } from '@/lib/useAsyncData'
+import { getGroup, isGroupMember, joinGroup, leaveGroup } from './api'
+
+/** A group plus whether the signed-in user belongs to it; join / leave update `isMember` in place. */
+export function useGroupWithMembership(groupId: string) {
+  const user = useCurrentUser()
+  const result = useAsyncData(
+    useCallback(async () => {
+      const [group, isMember] = await Promise.all([getGroup(groupId), isGroupMember(groupId, user.id)])
+      return { group, isMember }
+    }, [groupId, user.id]),
+  )
+  const { setData } = result
+  const membership = useMembershipActions((_, isMember) => setData((current) => ({ ...current, isMember })))
+  return { ...result, membership }
+}
 
 /**
  * Join / leave with per-group pending state and toasts.
